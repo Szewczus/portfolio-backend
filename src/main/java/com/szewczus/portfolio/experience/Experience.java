@@ -10,6 +10,8 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.EmbeddedColumnNaming;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -26,16 +28,16 @@ public class Experience {
     @Column(nullable = false)
     private String companyName;
 
-    @Column(nullable = false)
-    private String position;
+    @EmbeddedColumnNaming("position_%s")
+    private LocalizedText position;
 
     @Column(nullable = false)
     private LocalDate startDate;
 
     private LocalDate endDate;
 
-    @Column(nullable = false)
-    private String projectDescription;
+    @EmbeddedColumnNaming("project_description_%s")
+    private LocalizedText projectDescription;
 
     @OneToMany(mappedBy = "experience", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
@@ -45,8 +47,8 @@ public class Experience {
         // required by JPA
     }
 
-    public Experience(String companyName, String position, LocalDate startDate, LocalDate endDate,
-                      String projectDescription) {
+    public Experience(String companyName, LocalizedText position, LocalDate startDate, LocalDate endDate,
+                      LocalizedText projectDescription) {
         this.companyName = companyName;
         this.position = position;
         this.startDate = startDate;
@@ -54,7 +56,7 @@ public class Experience {
         this.projectDescription = projectDescription;
     }
 
-    public void addItem(String item) {
+    public void addItem(LocalizedText item) {
         items.add(new ExperienceItem(this, item));
     }
 
@@ -66,7 +68,7 @@ public class Experience {
         return companyName;
     }
 
-    public String getPosition() {
+    public LocalizedText getPosition() {
         return position;
     }
 
@@ -78,7 +80,7 @@ public class Experience {
         return endDate;
     }
 
-    public String getProjectDescription() {
+    public LocalizedText getProjectDescription() {
         return projectDescription;
     }
 
