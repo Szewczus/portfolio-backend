@@ -10,6 +10,10 @@ tags:
     description: Application status
   - name: Skills
     description: Portfolio skills
+  - name: Experience
+    description: Work experience
+  - name: Certificates
+    description: Certificates
   - name: Contact
     description: Contact form
 paths:
@@ -59,6 +63,34 @@ paths:
                 $ref: "#/components/schemas/ContactResponse"
         "400":
           description: Invalid data (RFC 9457 problem details)
+  /api/experiences:
+    get:
+      tags: [Experience]
+      summary: Get work experience, newest first
+      operationId: getExperiences
+      responses:
+        "200":
+          description: List of experiences
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExperienceResponse"
+  /api/certificates:
+    get:
+      tags: [Certificates]
+      summary: Get all certificates
+      operationId: getCertificates
+      responses:
+        "200":
+          description: List of certificates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CertificateResponse"
 components:
   schemas:
     HealthResponse:
@@ -135,3 +167,48 @@ components:
           type: string
           format: date-time
           description: When the message was received, set by the server
+    ExperienceResponse:
+      type: object
+      description: A job with the list of things done there
+      required: [companyName, position, startDate, projectDescription, items]
+      properties:
+        companyName:
+          type: string
+          example: Example Company
+        position:
+          type: string
+          example: Java Developer
+        startDate:
+          type: string
+          format: date
+          example: "2023-03-01"
+        endDate:
+          type: string
+          format: date
+          nullable: true
+          description: Null for the current job
+          example: "2025-06-30"
+        projectDescription:
+          type: string
+          example: Online shop
+        items:
+          type: array
+          description: Bullet points describing the work
+          items:
+            type: string
+          example: [REST API in Spring, Database migration]
+    CertificateResponse:
+      type: object
+      required: [name, link, alt]
+      properties:
+        name:
+          type: string
+          example: Oracle Certified Professional
+        link:
+          type: string
+          description: Address of the certificate
+          example: https://example.com/certificate
+        alt:
+          type: string
+          description: Text to show when the link cannot be displayed
+          example: Oracle Certified Professional certificate
