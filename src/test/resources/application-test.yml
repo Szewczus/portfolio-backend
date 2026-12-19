@@ -1,0 +1,15 @@
+# Used by integration tests (@ActiveProfiles("test")), on top of the main application.yml
+spring:
+  datasource:
+    # "jdbc:tc:" makes Testcontainers start a throwaway PostgreSQL container.
+    # Keep the version in sync with compose.yaml
+    url: jdbc:tc:postgresql:18-alpine:///portfolio
+  mail:
+    # Nothing listens here, so tests can never send real emails
+    host: localhost
+    port: 1
+
+contact:
+  mail:
+    from: portfolio@example.com
+    to: owner@example.com

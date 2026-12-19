@@ -1,0 +1,137 @@
+openapi: 3.0.3
+info:
+  title: Portfolio API
+  description: REST API for the portfolio application
+  version: v1
+servers:
+  - url: /
+tags:
+  - name: Health
+    description: Application status
+  - name: Skills
+    description: Portfolio skills
+  - name: Contact
+    description: Contact form
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Check that the application is running
+      operationId: getHealth
+      responses:
+        "200":
+          description: The application is running
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /api/skills:
+    get:
+      tags: [Skills]
+      summary: Get all skills
+      operationId: getSkills
+      responses:
+        "200":
+          description: List of skills
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SkillResponse"
+  /api/contact:
+    post:
+      tags: [Contact]
+      summary: Send a message through the contact form
+      operationId: submitContactMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactRequest"
+      responses:
+        "201":
+          description: The message was saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactResponse"
+        "400":
+          description: Invalid data (RFC 9457 problem details)
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, timestamp]
+      properties:
+        status:
+          type: string
+          example: UP
+        timestamp:
+          type: string
+          format: date-time
+    SkillResponse:
+      type: object
+      description: A skill shown in the portfolio
+      required: [content]
+      properties:
+        content:
+          type: string
+          description: Skill text
+          example: Java
+        icon:
+          type: string
+          nullable: true
+          description: Icon name or URL, null if not set
+          example: java
+    ContactRequest:
+      type: object
+      required: [name, surname, emailAddressFrom, content]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          pattern: '^[\s\S]*\S[\s\S]*$'
+          description: Sender's first name, must not be blank
+          example: Anna
+        surname:
+          type: string
+          maxLength: 100
+          pattern: '^[\s\S]*\S[\s\S]*$'
+          description: Sender's surname, must not be blank
+          example: Nowak
+        emailAddressFrom:
+          type: string
+          format: email
+          minLength: 3
+          maxLength: 254
+          description: Address to reply to
+          example: anna@example.com
+        content:
+          type: string
+          maxLength: 5000
+          pattern: '^[\s\S]*\S[\s\S]*$'
+          description: Message text, must not be blank
+          example: Hello, I would like to talk about a project.
+    ContactResponse:
+      type: object
+      description: The saved message
+      required: [name, surname, emailAddressFrom, content, createdAt]
+      properties:
+        name:
+          type: string
+          example: Anna
+        surname:
+          type: string
+          example: Nowak
+        emailAddressFrom:
+          type: string
+          example: anna@example.com
+        content:
+          type: string
+          example: Hello, I would like to talk about a project.
+        createdAt:
+          type: string
+          format: date-time
+          description: When the message was received, set by the server
