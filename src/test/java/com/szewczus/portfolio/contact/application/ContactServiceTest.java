@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 // No Spring and no mocks: the output ports are simply lists
@@ -30,6 +31,16 @@ class ContactServiceTest {
         assertThat(result).isEqualTo(new ContactMessage("Anna", "Nowak", "anna@example.com", "Hello", NOW));
         assertThat(saved).containsExactly(result);
         assertThat(notified).containsExactly(result);
+    }
+
+    @Test
+    void rejectsDuplicateWithoutNotifying() {
+        var duplicates = new ContactService(message -> false, notified::add, Clock.fixed(NOW, ZoneOffset.UTC));
+
+        assertThatExceptionOfType(DuplicateContactMessageException.class).isThrownBy(() -> duplicates.submit(
+                new SubmitContactMessageUseCase.Command("Anna", "Nowak", "anna@example.com", "Hello")));
+
+        assertThat(notified).isEmpty();
     }
 
     @Test

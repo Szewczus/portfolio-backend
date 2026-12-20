@@ -20,7 +20,9 @@ public class ContactService implements SubmitContactMessageUseCase {
     public ContactMessage submit(Command command) {
         var message = new ContactMessage(
                 command.name(), command.surname(), command.emailAddressFrom(), command.content(), clock.instant());
-        store.save(message);
+        if (!store.saveIfNew(message)) {
+            throw new DuplicateContactMessageException();
+        }
         notifier.notifyAbout(message);
         return message;
     }

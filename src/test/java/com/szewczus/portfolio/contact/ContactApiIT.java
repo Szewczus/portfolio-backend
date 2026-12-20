@@ -11,6 +11,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.GenericContainer;
 
@@ -21,6 +22,7 @@ import java.net.http.HttpResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -68,6 +70,28 @@ class ContactApiIT {
         assertThat(mail.read("$.To[0].Address", String.class)).isEqualTo("owner@example.com");
         assertThat(mail.read("$.ReplyTo[0].Address", String.class)).isEqualTo("anna@example.com");
         assertThat(mail.read("$.Text", String.class)).contains("Dzień dobry");
+    }
+
+    @Test
+    void rejectsRepeatedMessage() throws Exception {
+        send("anna@example.com", "Hello there").andExpect(status().isCreated());
+
+        send("anna@example.com", "Hello there")
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+        send("ANNA@example.com", " hello   there ").andExpect(status().isConflict());
+
+        send("anna@example.com", "Another message").andExpect(status().isCreated());
+        send("jan@example.com", "Hello there").andExpect(status().isCreated());
+        assertThat(jdbcClient.sql("SELECT count(*) FROM contact").query(Long.class).single()).isEqualTo(3);
+    }
+
+    private ResultActions send(String email, String text) throws Exception {
+        return mockMvc.perform(post("/api/contact")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "Anna", "surname": "Nowak", "emailAddressFrom": "%s", "content": "%s"}
+                        """.formatted(email, text)));
     }
 
     private static String latestMail() throws Exception {

@@ -26,15 +26,9 @@ class ContactEntity {
 
     private Instant createdAt;
 
+    private String fingerprint;
+
     protected ContactEntity() {
         // required by JPA
-    }
-
-    ContactEntity(String name, String surname, String emailAddressFrom, String content, Instant createdAt) {
-        this.name = name;
-        this.surname = surname;
-        this.emailAddressFrom = emailAddressFrom;
-        this.content = content;
-        this.createdAt = createdAt;
     }
 }

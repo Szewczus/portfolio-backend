@@ -63,6 +63,8 @@ paths:
                 $ref: "#/components/schemas/ContactResponse"
         "400":
           description: Invalid data (RFC 9457 problem details)
+        "409":
+          description: The same sender has already sent the same content (RFC 9457 problem details)
   /api/experiences:
     get:
       tags: [Experience]

@@ -14,8 +14,8 @@ class ContactPersistenceAdapter implements ContactMessageStore {
     }
 
     @Override
-    public void save(ContactMessage message) {
-        repository.save(new ContactEntity(message.name(), message.surname(),
-                message.emailAddressFrom(), message.content(), message.createdAt()));
+    public boolean saveIfNew(ContactMessage message) {
+        return repository.insertIfNew(message.name(), message.surname(), message.emailAddressFrom(),
+                message.content(), message.createdAt(), message.fingerprint()) == 1;
     }
 }
