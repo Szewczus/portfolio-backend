@@ -97,6 +97,20 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/CertificateResponse"
+  /api/about:
+    get:
+      tags: [About]
+      summary: Get about section
+      operationId: getAbout
+      responses:
+        "200":
+          description: List of About
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AboutResponse"
 components:
   schemas:
     Language:
@@ -222,3 +236,13 @@ components:
           type: string
           description: Text to show when the link cannot be displayed
           example: Oracle Certified Professional certificate
+    AboutResponse:
+      type: object
+      required: [content_pl, content_en]
+      properties:
+        content_pl:
+          type: string
+          example: Jakiś text...
+        content_en:
+          type: string
+          example: Some text...
