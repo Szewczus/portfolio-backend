@@ -148,27 +148,29 @@ components:
         name:
           type: string
           maxLength: 100
-          pattern: '^[\s\S]*\S[\s\S]*$'
-          description: Sender's first name, must not be blank
+          pattern: '^(?=.*\p{L})[\p{L}\p{M} .''’-]+$'
+          description: Sender's first name. Only letters, spaces, dots, apostrophes and hyphens
           example: Anna
         surname:
           type: string
           maxLength: 100
-          pattern: '^[\s\S]*\S[\s\S]*$'
-          description: Sender's surname, must not be blank
+          pattern: '^(?=.*\p{L})[\p{L}\p{M} .''’-]+$'
+          description: Sender's surname. Only letters, spaces, dots, apostrophes and hyphens
           example: Nowak
         emailAddressFrom:
           type: string
           format: email
           minLength: 3
           maxLength: 254
+          # "format: email" alone accepts quoted addresses like "<script>"@example.com
+          pattern: '^[A-Za-z0-9._%+''-]+@[A-Za-z0-9.-]+$'
           description: Address to reply to
           example: anna@example.com
         content:
           type: string
           maxLength: 5000
-          pattern: '^[\s\S]*\S[\s\S]*$'
-          description: Message text, must not be blank
+          pattern: '^(?=[\s\S]*\S)(?![\s\S]*<[A-Za-z/!?])[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F]*$'
+          description: Plain message text, must not be blank or contain HTML tags or control characters
           example: Hello, I would like to talk about a project.
     ContactResponse:
       type: object

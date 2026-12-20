@@ -4,6 +4,7 @@ import com.szewczus.portfolio.contact.application.SubmitContactMessageUseCase;
 import com.szewczus.portfolio.contact.domain.ContactMessage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -63,7 +64,21 @@ class ContactControllerTest {
             """
             {"name": "Anna", "surname": " ", "emailAddressFrom": "anna@example.com", "content": "Hello"}""",
             """
-            {"name": "Anna", "emailAddressFrom": "anna@example.com", "content": "Hello"}"""
+            {"name": "Anna", "emailAddressFrom": "anna@example.com", "content": "Hello"}""",
+            """
+            {"name": "<script>alert(1)</script>", "surname": "Nowak", "emailAddressFrom": "anna@example.com", "content": "Hello"}""",
+            """
+            {"name": "Anna", "surname": "<img src=x onerror=alert(1)>", "emailAddressFrom": "anna@example.com", "content": "Hello"}""",
+            """
+            {"name": "Anna\\r\\nBcc: victim@example.com", "surname": "Nowak", "emailAddressFrom": "anna@example.com", "content": "Hello"}""",
+            """
+            {"name": "Anna", "surname": "Nowak", "emailAddressFrom": "\\"<script>\\"@example.com", "content": "Hello"}""",
+            """
+            {"name": "Anna", "surname": "Nowak", "emailAddressFrom": "anna@example.com", "content": "Hello\\n<script>alert(1)</script>"}""",
+            """
+            {"name": "Anna", "surname": "Nowak", "emailAddressFrom": "anna@example.com", "content": "<svg/onload=alert(1)>"}""",
+            """
+            {"name": "Anna", "surname": "Nowak", "emailAddressFrom": "anna@example.com", "content": "Hello\\u0000"}"""
     })
     void rejectsInvalidMessage(String body) throws Exception {
         mockMvc.perform(post("/api/contact").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -71,5 +86,23 @@ class ContactControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
 
         verifyNoInteractions(submitContactMessage);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+            Żółć        | Kowalska-Nowak | anna.nowak+cv@example.com | Budżet < 5000 zł & start > maj <3
+            Jean Pierre | O'Brien        | o'brien@mail.example.com  | Dzień dobry 👋 1 < 2
+            J. R.       | D’Arcy         | jr_1@example.co.uk        | What's "new"?
+            """)
+    void acceptsOrdinaryText(String name, String surname, String email, String text) throws Exception {
+        when(submitContactMessage.submit(new SubmitContactMessageUseCase.Command(name, surname, email, text)))
+                .thenReturn(new ContactMessage(name, surname, email, text, Instant.parse("2026-01-01T12:00:00Z")));
+
+        mockMvc.perform(post("/api/contact")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "%s", "surname": "%s", "emailAddressFrom": "%s", "content": "%s"}
+                                """.formatted(name, surname, email, text.replace("\"", "\\\""))))
+                .andExpect(status().isCreated());
     }
 }
