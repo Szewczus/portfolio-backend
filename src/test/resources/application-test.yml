@@ -10,6 +10,9 @@ spring:
     port: 1
 
 contact:
+  rate-limit:
+    # All tests share one address, so they must not use up each other's limit
+    max-messages: 1000
   mail:
     from: portfolio@example.com
     to: owner@example.com

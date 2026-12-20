@@ -31,6 +31,10 @@ spring:
           # Browsers must check for a new openapi.yaml instead of reusing an old copy
           no-cache: true
 
+server:
+  # Reads the client address from X-Forwarded-For, but only when it comes from a proxy in a private network
+  forward-headers-strategy: native
+
 management:
   endpoints:
     web:
@@ -43,6 +47,10 @@ management:
       enabled: false
 
 contact:
+  rate-limit:
+    # Per client IP address
+    max-messages: 5
+    window: 1h
   mail:
     from: ${MAIL_FROM:portfolio@localhost}
     to: ${CONTACT_MAIL_TO:owner@localhost}

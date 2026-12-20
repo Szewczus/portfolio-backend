@@ -65,6 +65,8 @@ paths:
           description: Invalid data (RFC 9457 problem details)
         "409":
           description: The same sender has already sent the same content (RFC 9457 problem details)
+        "429":
+          description: Too many messages from this address, try again later (RFC 9457 problem details)
   /api/experiences:
     get:
       tags: [Experience]
@@ -174,6 +176,11 @@ components:
           pattern: '^(?=[\s\S]*\S)(?![\s\S]*<[A-Za-z/!?])[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F]*$'
           description: Plain message text, must not be blank or contain HTML tags or control characters
           example: Hello, I would like to talk about a project.
+        website:
+          type: string
+          maxLength: 255
+          description: Must stay empty. Hidden in the form, so only bots fill it in
+          example: ""
     ContactResponse:
       type: object
       description: The saved message

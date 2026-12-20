@@ -2,6 +2,7 @@ package com.szewczus.portfolio.contact.adapter.in.web;
 
 import com.szewczus.portfolio.contact.application.SubmitContactMessageUseCase;
 import com.szewczus.portfolio.contact.domain.ContactMessage;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -14,11 +15,14 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.json.JsonCompareMode.STRICT;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ContactController.class)
@@ -29,6 +33,61 @@ class ContactControllerTest {
 
     @MockitoBean
     private SubmitContactMessageUseCase submitContactMessage;
+
+    @MockitoBean
+    private ContactRateLimiter rateLimiter;
+
+    @BeforeEach
+    void allowMessages() {
+        when(rateLimiter.tryAcquire(any())).thenReturn(true);
+    }
+
+    @Test
+    void rejectsTooManyMessages() throws Exception {
+        when(rateLimiter.tryAcquire("127.0.0.1")).thenReturn(false);
+
+        mockMvc.perform(post("/api/contact")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Anna", "surname": "Nowak", "emailAddressFrom": "anna@example.com", "content": "Hello"}
+                                """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+
+        verifyNoInteractions(submitContactMessage);
+    }
+
+    @Test
+    void pretendsToAcceptMessageFromBot() throws Exception {
+        mockMvc.perform(post("/api/contact")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Anna", "surname": "Nowak", "emailAddressFrom": "anna@example.com", "content": "Hello",
+                                 "website": "https://spam.example.com"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.content").value("Hello"))
+                .andExpect(jsonPath("$.website").doesNotExist());
+
+        verifyNoInteractions(submitContactMessage);
+    }
+
+    // The real form always sends the hidden field, but empty
+    @Test
+    void acceptsEmptyHoneypot() throws Exception {
+        when(submitContactMessage.submit(any())).thenReturn(new ContactMessage(
+                "Anna", "Nowak", "anna@example.com", "Hello", Instant.parse("2026-01-01T12:00:00Z")));
+
+        mockMvc.perform(post("/api/contact")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Anna", "surname": "Nowak", "emailAddressFrom": "anna@example.com", "content": "Hello",
+                                 "website": ""}
+                                """))
+                .andExpect(status().isCreated());
+
+        verify(submitContactMessage).submit(any());
+    }
 
     @Test
     void returnsSavedMessage() throws Exception {
