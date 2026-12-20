@@ -31,6 +31,17 @@ spring:
           # Browsers must check for a new openapi.yaml instead of reusing an old copy
           no-cache: true
 
+management:
+  endpoints:
+    web:
+      exposure:
+        # The application has no login, so everything listed here is public
+        include: health
+  health:
+    mail:
+      # Messages are saved even when email is down, and each check would connect to the SMTP server
+      enabled: false
+
 contact:
   mail:
     from: ${MAIL_FROM:portfolio@localhost}
